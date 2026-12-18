@@ -10,6 +10,7 @@ Each module can be enabled or disabled via the `modules` category in the config:
 
 ```
 modules {
+    B:enable_antipenis=true
     B:enable_coloredhearts=true
     B:enable_betterplacement=true
     B:enable_gravitygunfix=true
@@ -17,6 +18,14 @@ modules {
 ```
 
 Module-specific settings appear under their own subcategory and are present in the config file regardless of whether the module is enabled.
+
+### AntiPenis
+
+The server checks for a freestanding row of three blocks with two more stacked above the middle. It accepts either horizontal direction and any placement order. All five blocks must be matching, breakable full cubes without tile entities, placed by one player within ten seconds.
+
+To avoid catching unfinished bases, the server waits three seconds after the last placement, rechecks the blocks and the space around them, and skips builds with other recent placements by the builder within four blocks. Continuing to build resets the check. An isolated decoration with the exact same shape can still trigger it.
+
+When triggered, the five blocks lift off, chase the builder and fire snowballs. After the volley the structure disappears and a lethal lightning strike targets the builder, including in creative mode. The lightning cannot start fires or hit bystanders. Set `enable_antipenis=false` on the server and restart to disable detection.
 
 ### ColoredHearts
 
