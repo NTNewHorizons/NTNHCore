@@ -15,6 +15,7 @@ public class Config {
     public static String greeting = "Hello World";
 
     // Module enable toggles (category: modules)
+    public static boolean moduleAntiPenisEnabled = true;
     public static boolean moduleCommandCompletionEnabled = true;
     public static boolean moduleColoredHeartsEnabled = true;
     public static boolean moduleBetterPlacementEnabled = true;
@@ -51,6 +52,11 @@ public class Config {
 
         // Module enable toggles
         configuration.setCategoryComment("modules", "Master toggles to enable or disable entire modules");
+        moduleAntiPenisEnabled = configuration.getBoolean(
+            "enable_antipenis",
+            "modules",
+            moduleAntiPenisEnabled,
+            "Launch freestanding five-block penises at their builders, spray snowballs, then strike them dead.");
         moduleCommandCompletionEnabled = configuration.getBoolean(
             "enable_commandcompletion",
             "modules",
@@ -126,6 +132,8 @@ public class Config {
 
     public static boolean isModuleEnabled(String moduleId) {
         switch (moduleId) {
+            case "antipenis":
+                return moduleAntiPenisEnabled;
             case "commandcompletion":
                 return moduleCommandCompletionEnabled;
             case "coloredhearts":
