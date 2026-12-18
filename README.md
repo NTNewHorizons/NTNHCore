@@ -25,7 +25,7 @@ The server checks for a freestanding row of three blocks with two more stacked a
 
 To avoid catching unfinished bases, the server waits three seconds after the last placement, rechecks the blocks and the space around them, and skips builds with other recent placements by the builder within four blocks. Continuing to build resets the check. An isolated decoration with the exact same shape can still trigger it.
 
-When triggered, the five blocks lift off, chase the builder and fire snowballs. After the volley the structure disappears and a lethal lightning strike targets the builder, including in creative mode. The lightning cannot start fires or hit bystanders. Set `enable_antipenis=false` on the server and restart to disable detection.
+When triggered, the five blocks lift off, chase the builder and fire snowballs. After the volley the structure disappears and a lethal lightning strike targets the builder, including in creative mode. The removal is final once the flight launches: if the builder leaves the world mid-flight, the blocks are not restored and the strike lands when they next appear in any world (until the server restarts). Placements only count while the block stays unchanged, so blocks moved in by pistons or swapped by other mods never trigger it. The lightning cannot start fires or hit bystanders. Set `enable_antipenis=false` on the server and restart to disable detection.
 
 ### ColoredHearts
 

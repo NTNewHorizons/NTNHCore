@@ -46,6 +46,15 @@ final class BuildHistory {
         recent.remove(pos);
     }
 
+    /**
+     * Forget placements whose block no longer matches what was placed. Pistons, explosions and other mods change the
+     * world without a place or break event, so a later identical block at the same spot is not this builder's.
+     */
+    void verify(ToIntFunction<ChunkPosition> stateAt) {
+        recent.values()
+            .removeIf(part -> part.state >= 0 && stateAt.applyAsInt(part.pos) != part.state);
+    }
+
     List<Placement> ready(long now) {
         var oldest = recent.values()
             .iterator();

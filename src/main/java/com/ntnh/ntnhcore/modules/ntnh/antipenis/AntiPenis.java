@@ -1,11 +1,15 @@
 package com.ntnh.ntnhcore.modules.ntnh.antipenis;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.projectile.EntitySnowball;
 import net.minecraft.util.DamageSource;
@@ -36,6 +40,8 @@ public class AntiPenis implements IModule {
         .setDamageIsAbsolute()
         .setDamageAllowedInCreativeMode();
     private final Map<World, Tracker> worlds = new WeakHashMap<>();
+    /** Removal is final at launch. Builders who leave mid-flight are struck when they next appear in a world. */
+    private final Set<UUID> owed = new HashSet<>();
     private final SimpleNetworkWrapper network = NetworkRegistry.INSTANCE.newSimpleChannel("ntnhcore:ap");
 
     public AntiPenis() {
@@ -68,7 +74,7 @@ public class AntiPenis implements IModule {
     private static class Tracker {
 
         final BuildHistory history = new BuildHistory();
-        final Map<Integer, Flight> flights = new HashMap<>();
+        final Map<UUID, Flight> flights = new HashMap<>();
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -108,21 +114,32 @@ public class AntiPenis implements IModule {
     @SubscribeEvent
     public void onTick(TickEvent.WorldTickEvent event) {
         if (event.side != Side.SERVER || event.phase != TickEvent.Phase.END) return;
+        WorldServer world = (WorldServer) event.world;
+        if (!owed.isEmpty()) {
+            for (Object entity : world.playerEntities) {
+                EntityPlayerMP player = (EntityPlayerMP) entity;
+                if (player.isEntityAlive() && owed.remove(player.getUniqueID())) strike(player);
+            }
+        }
         Tracker tracker = worlds.get(event.world);
         if (tracker == null) return;
-        WorldServer world = (WorldServer) event.world;
 
         tracker.flights.entrySet()
             .removeIf(entry -> {
-                Entity target = world.getEntityByID(entry.getKey());
+                EntityPlayer target = world.func_152378_a(entry.getKey());
+                if (target == null) {
+                    owed.add(entry.getKey());
+                    return true;
+                }
                 return !(target instanceof EntityPlayerMP) || !target.isEntityAlive()
                     || update(world, (EntityPlayerMP) target, entry.getValue());
             });
 
+        tracker.history.verify(pos -> stateAt(world, pos));
         for (BuildHistory.Placement last : tracker.history.ready(world.getTotalWorldTime())) {
-            if (tracker.flights.containsKey(last.owner)) continue;
             Entity target = world.getEntityByID(last.owner);
             if (!(target instanceof EntityPlayerMP) || !target.isEntityAlive()) continue;
+            if (tracker.flights.containsKey(target.getUniqueID())) continue;
             Shape shape = tracker.history.match(last, pos -> stateAt(world, pos), pos -> clear(world, pos));
             if (shape != null) launch(world, tracker, (EntityPlayerMP) target, shape, last.state);
         }
@@ -139,7 +156,7 @@ public class AntiPenis implements IModule {
             world.setBlockToAir(pos.chunkPosX, pos.chunkPosY, pos.chunkPosZ);
         }
         Flight flight = new Flight(shape);
-        tracker.flights.put(player.getEntityId(), flight);
+        tracker.flights.put(player.getUniqueID(), flight);
         send(player, new FlightMessage(player.getEntityId(), shape, state));
         world.playSoundEffect(flight.x, flight.y, flight.z, "mob.enderdragon.wings", 1, 1.5F);
     }
@@ -169,9 +186,13 @@ public class AntiPenis implements IModule {
         if (flight.age < Flight.STRIKE) return false;
 
         world.func_147487_a("fireworksSpark", flight.x, flight.y, flight.z, 40, 0.7, 0.7, 0.7, 0.12);
+        strike(player);
+        return true;
+    }
+
+    private void strike(EntityPlayerMP player) {
         send(player, new FlightMessage(player.getEntityId(), null, 0));
         // Infinity minus infinity in 1.7.10's absorption calculation produces NaN.
         player.attackEntityFrom(LIGHTNING, Float.MAX_VALUE);
-        return true;
     }
 }
