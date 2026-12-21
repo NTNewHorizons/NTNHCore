@@ -99,6 +99,17 @@ public abstract class AdvancedTabCompleter extends TabCompleter {
         }
     }
 
+    /**
+     * Start of the word being completed in {@code text} (the text before the cursor). The leading
+     * '/' of the first word is skipped; the result never exceeds {@code text.length()}, so it stays
+     * valid when the cursor sits at 0 (e.g. a tab-complete reply arriving after the field was edited).
+     */
+    private int commandWordStart(String text) {
+        int start = getWordIndex(text);
+        if (start == 0 && text.startsWith("/")) start = 1;
+        return Math.min(start, text.length());
+    }
+
     public int getWordIndex(String text) {
         if (text != null && text.length() > 0) {
             int i = 0;
@@ -157,8 +168,7 @@ public abstract class AdvancedTabCompleter extends TabCompleter {
         int end = this.textField.getCursorPosition();
         String text = this.textField.getText()
             .substring(0, end);
-        int start = getWordIndex(text);
-        if (start == 0) start = 1;
+        int start = commandWordStart(text);
         this.cycle = true;
         StringBuilder builder = new StringBuilder(this.textField.getText());
         builder.replace(start, end, value);
@@ -217,9 +227,7 @@ public abstract class AdvancedTabCompleter extends TabCompleter {
             int end = this.textField.getCursorPosition();
             currentWord = this.textField.getText()
                 .substring(0, end);
-            int start = getWordIndex(currentWord);
-            if (start == 0) start = 1;
-            currentWord = currentWord.substring(start);
+            currentWord = currentWord.substring(commandWordStart(currentWord));
         }
         for (int j = 0, k = newCompl.length; j < k; j++) {
             String value = newCompl[j];
