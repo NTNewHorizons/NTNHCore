@@ -171,11 +171,11 @@ public abstract class AdvancedTabCompleter extends TabCompleter {
         int start = commandWordStart(text);
         this.cycle = true;
         StringBuilder builder = new StringBuilder(this.textField.getText());
-        builder.replace(start, end, value);
-        value = builder.toString();
+        String word = EnumChatFormatting.getTextWithoutFormattingCodes(value);
+        builder.replace(start, end, word);
         this.keepSuggestions = true;
-        this.textField.setText(EnumChatFormatting.getTextWithoutFormattingCodes(value));
-        this.textField.setCursorPosition(start + value.length());
+        this.textField.setText(builder.toString());
+        this.textField.setCursorPosition(start + word.length());
         this.keepSuggestions = false;
     }
 
@@ -221,6 +221,9 @@ public abstract class AdvancedTabCompleter extends TabCompleter {
         this.wasFirst = (!this.cycle || this.completions.isEmpty());
         this.completions.clear();
         this.completionIdx = 0;
+        this.offset = 0;
+        // A reply that arrives after the field was cleared or the cursor moved to the start is stale.
+        if (this.textField.getCursorPosition() == 0) return;
         String currentWord = "";
         if (!this.textField.getText()
             .isEmpty()) {
@@ -235,7 +238,6 @@ public abstract class AdvancedTabCompleter extends TabCompleter {
                 this.completions.add(value);
             }
         }
-        this.offset = 0;
     }
 
     public static class ClickBox {
